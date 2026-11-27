@@ -9,7 +9,9 @@ let versionBusqueda = 0;
 
 async function solicitar(url) {
     const respuesta = await fetch(url);
-    if (!respuesta.ok) throw new Error('No se pudieron cargar los datos.');
+    if (!respuesta.ok) {
+        throw new Error('No se pudieron cargar los datos.');
+    }
     return await respuesta.json();
 }
 
@@ -20,15 +22,21 @@ async function cargarFiltros() {
     contenedorFiltros.replaceChildren();
     resultados.replaceChildren();
     if (!categoria.value) {
-        mensaje.textContent = 'Seleccione una categoría.';
         contenedorFiltros.textContent = 'Seleccione una categoría para ver sus filtros.';
+        mensaje.textContent = 'Seleccione una categoría.';
         return;
     }
     mensaje.textContent = 'Cargando productos...';
     try {
-        const parametros = new URLSearchParams({accion: 'apiGetFiltros', categoria_id: categoria.value});
+        const parametros = new URLSearchParams({
+            accion: 'apiGetFiltros',
+            categoria_id: categoria.value
+        });
         const filtros = await solicitar('index.php?' + parametros);
-        if (version !== versionFiltros) return;
+        if (version !== versionFiltros) {
+            return;
+        }
+
         for (const filtro of filtros) {
             const grupo = document.createElement('div');
             const etiqueta = document.createElement('label');
@@ -47,27 +55,47 @@ async function cargarFiltros() {
                 opcion.textContent = valor;
                 select.append(opcion);
             }
-            select.addEventListener('change', cargarProductos);
+            select.addEventListener('change', () => {
+                clearTimeout(temporizador);
+                cargarProductos();
+            });
             grupo.append(etiqueta, select);
             contenedorFiltros.append(grupo);
         }
-        if (!filtros.length) contenedorFiltros.textContent = 'No hay filtros disponibles.';
+        if (!filtros.length) {
+            contenedorFiltros.textContent = 'No hay filtros disponibles.';
+        }
         await cargarProductos();
     } catch (error) {
-        if (version === versionFiltros) mensaje.textContent = error.message;
+        if (version === versionFiltros) {
+            mensaje.textContent = error.message;
+        }
     }
 }
 
 async function cargarProductos() {
-    if (!categoria.value) return;
+    if (!categoria.value) {
+        return;
+    }
+
     const version = ++versionBusqueda;
-    const parametros = new URLSearchParams({accion: 'apiBuscar', categoria_id: categoria.value, buscar: buscador.value.trim()});
+    const parametros = new URLSearchParams({
+        accion: 'apiBuscar',
+        categoria_id: categoria.value,
+        buscar: buscador.value.trim()
+    });
+
     contenedorFiltros.querySelectorAll('select').forEach(select => {
-        if (select.value) parametros.append(`filtros[${select.dataset.atributo}]`, select.value);
+        if (select.value) {
+            parametros.append(`filtros[${select.dataset.atributo}]`, select.value);
+        }
     });
     try {
         const productos = await solicitar('index.php?' + parametros);
-        if (version !== versionBusqueda) return;
+        if (version !== versionBusqueda) {
+            return;
+        }
+
         resultados.replaceChildren();
         for (const producto of productos) {
             const fila = document.createElement('tr');
@@ -80,7 +108,9 @@ async function cargarProductos() {
         }
         mensaje.textContent = productos.length ? `Resultados: ${productos.length}` : 'No se encontraron productos.';
     } catch (error) {
-        if (version === versionBusqueda) mensaje.textContent = error.message;
+        if (version === versionBusqueda) {
+            mensaje.textContent = error.message;
+        }
     }
 }
 
